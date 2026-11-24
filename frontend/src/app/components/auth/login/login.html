@@ -1,0 +1,84 @@
+<main class="min-h-screen bg-[#f6f5f2] lg:grid lg:grid-cols-[5fr_7fr]">
+
+  <!-- Side panel: becomes a slim top bar on mobile -->
+  <aside class="relative overflow-hidden bg-[#27356b] px-6 py-5 text-white lg:flex lg:flex-col lg:justify-between lg:p-12">
+    <a routerLink="/" class="text-xl font-semibold tracking-tight">Brand</a>
+
+    <div class="hidden lg:block">
+      <h1 class="max-w-xs text-5xl font-semibold leading-[1.05] tracking-tight">
+        Good to see you again.
+      </h1>
+      <p class="mt-5 max-w-xs text-base leading-relaxed text-white/70">
+        Pick up right where you left off.
+      </p>
+    </div>
+
+    <div class="pointer-events-none absolute -bottom-24 -left-24 hidden h-72 w-72 rounded-full bg-[#f2b134] lg:block"></div>
+  </aside>
+
+  <!-- Form -->
+  <section class="flex items-center justify-center px-6 py-12 sm:px-10">
+    <div class="w-full max-w-sm">
+      <h2 class="text-2xl font-semibold tracking-tight text-slate-900 lg:hidden">Log in</h2>
+      <h2 class="hidden text-3xl font-semibold tracking-tight text-slate-900 lg:block">Log in to your account</h2>
+
+      <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" class="mt-8 space-y-6" novalidate>
+
+        <div>
+          <label for="email" class="block text-sm font-medium text-slate-700">Email</label>
+          <input
+            id="email"
+            type="email"
+            formControlName="email"
+            autocomplete="email"
+            placeholder="you@example.com"
+            class="mt-1 block w-full border-0 border-b-2 border-slate-300 bg-transparent px-0 py-2 text-slate-900 placeholder:text-slate-400 focus:border-[#27356b] focus:outline-none focus:ring-0" />
+          @if (loginForm.controls['email'].touched && loginForm.controls['email'].invalid) {
+            <p class="mt-1 text-sm text-red-600">Enter a valid email address.</p>
+          }
+        </div>
+
+        <div>
+          <div class="flex items-baseline justify-between">
+            <label for="password" class="block text-sm font-medium text-slate-700">Password</label>
+            <a routerLink="/forgot-password" class="text-sm text-[#27356b] underline-offset-4 hover:underline">Forgot password?</a>
+          </div>
+          <div class="relative">
+            <input
+              id="password"
+              [type]="showPassword ? 'text' : 'password'"
+              formControlName="password"
+              autocomplete="current-password"
+              class="mt-1 block w-full border-0 border-b-2 border-slate-300 bg-transparent py-2 pl-0 pr-14 text-slate-900 focus:border-[#27356b] focus:outline-none focus:ring-0" />
+            <button
+              type="button"
+              (click)="showPassword = !showPassword"
+              class="absolute inset-y-0 right-0 text-sm text-slate-500 hover:text-slate-900">
+              {{ showPassword ? 'Hide' : 'Show' }}
+            </button>
+          </div>
+          @if (loginForm.controls['password'].touched && loginForm.controls['password'].invalid) {
+            <p class="mt-1 text-sm text-red-600">Password is required.</p>
+          }
+        </div>
+
+        <label class="flex items-center gap-2 text-sm text-slate-600">
+          <input type="checkbox" formControlName="remember" class="h-4 w-4 rounded border-slate-300 text-[#27356b] focus:ring-[#27356b]" />
+          Keep me logged in
+        </label>
+
+        <button
+          type="submit"
+          [disabled]="loginForm.invalid"
+          class="w-full rounded-md bg-[#f2b134] px-4 py-3 font-semibold text-slate-900 transition hover:bg-[#e5a21f] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#27356b] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50">
+          Log in
+        </button>
+      </form>
+
+      <p class="mt-8 text-sm text-slate-600">
+        New here?
+        <a routerLink="/signup" class="font-semibold text-[#27356b] underline-offset-4 hover:underline">Create an account</a>
+      </p>
+    </div>
+  </section>
+</main>
