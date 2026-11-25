@@ -1,6 +1,8 @@
-
 const express = require('express');
 const cors = require('cors');
+
+const sequelize = require('./config/db');
+
 
 const app = express();
 
@@ -35,5 +37,27 @@ app.get('/health', (req, res) => {
         uptime: process.uptime()
     });
 });
+
+
+
+const PORT = 3000;
+
+async function startServer() {
+    try {
+        await sequelize.authenticate();
+
+        console.log('Database connected successfully!');
+
+        app.listen(PORT, () => {
+            console.log(`Server running on port ${PORT}`);
+        });
+
+    } catch (error) {
+        console.error('Database connection failed:', error);
+    }
+}
+
+startServer();
+
 
 module.exports = app;

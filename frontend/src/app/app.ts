@@ -1,8 +1,8 @@
 import { Component, signal } from '@angular/core';
-import { RouterOutlet , RouterLink } from '@angular/router';
+import { RouterOutlet } from '@angular/router';
 
 @Component({
-  imports: [RouterOutlet,RouterLink],
+  imports: [RouterOutlet],
   selector: 'app-root',
   styleUrl: './app.less',
   templateUrl: './app.html',

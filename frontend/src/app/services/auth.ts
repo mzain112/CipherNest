@@ -9,7 +9,8 @@ export class AuthService {
   
     private http = inject(HttpClient);
   
-    private baseUrl = 'https://your-api.com/api/auth'; // change this
+console.log('Health check endpoint available at http://localhost:3000/health');
+    private baseUrl = 'http://localhost:3000/api/auth';
 
   login(data: { email: string; password: string; remember: boolean }) {
     return this.http.post(`${this.baseUrl}/login`, data);
