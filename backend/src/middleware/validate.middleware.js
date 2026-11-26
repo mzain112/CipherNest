@@ -1,6 +1,8 @@
 const { validationResult } = require('express-validator');
 
-module.exports = (req, res, next) => 2
+
+
+module.exports = (req, res, next) => 
 {
   const result = validationResult(req);
   if (result.isEmpty()) return next();

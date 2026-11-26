@@ -1,50 +1,104 @@
-const mongoose = require('mongoose');
+const { DataTypes, Model } = require('sequelize');
 const bcrypt = require('bcryptjs');
 
-const refreshTokenSchema = new mongoose.Schema(
-  {
-    tokenHash: { type: String, required: true },
-    expiresAt: { type: Date, required: true },
-    remember: { type: Boolean, default: false },
-  },
-  { _id: false }
-);
+module.exports = (sequelize) => {
+  class User extends Model {
+    static associate(models) {
+      User.hasMany(models.RefreshToken, {
+        foreignKey: 'userId',
+        as: 'refreshTokens',
+        onDelete: 'CASCADE',
+      });
+    }
 
-const userSchema = new mongoose.Schema(
-  {
-    name: { type: String, required: true, trim: true, maxlength: 80 },
-    email: { type: String, required: true, unique: true, lowercase: true, trim: true },
-    password: { type: String, required: true, minlength: 8, select: false },
-    role: { type: String, enum: ['user', 'admin'], default: 'user' },
+    comparePassword(plain) {
+      return bcrypt.compare(plain, this.password);
+    }
 
-    refreshTokens: { type: [refreshTokenSchema], default: [], select: false },
+    // Never leak sensitive fields in API responses
+    toSafeObject() {
+      return {
+        id: this.id,
+        name: this.name,
+        email: this.email,
+        role: this.role,
+        createdAt: this.createdAt,
+      };
+    }
+  }
 
-    resetPasswordToken: { type: String, select: false },
-    resetPasswordExpires: { type: Date, select: false },
-  },
-  { timestamps: true }
-);
+  User.init(
+    {
+      id: {
+        type: DataTypes.UUID,
+        defaultValue: DataTypes.UUIDV4,
+        primaryKey: true,
+      },
+      name: {
+        type: DataTypes.STRING(80),
+        allowNull: false,
+        validate: { notEmpty: true, len: [1, 80] },
+        set(value) {
+          this.setDataValue('name', typeof value === 'string' ? value.trim() : value);
+        },
+      },
+      email: {
+        type: DataTypes.STRING,
+        allowNull: false,
+        unique: true,
+        validate: { isEmail: true },
+        set(value) {
+          this.setDataValue(
+            'email',
+            typeof value === 'string' ? value.trim().toLowerCase() : value
+          );
+        },
+      },
+      // Validated as plain text (min 8), then hashed in the beforeSave hook
+      password: {
+        type: DataTypes.STRING(255),
+        allowNull: false,
+        validate: { len: [8, 255] },
+      },
+      role: {
+        type: DataTypes.ENUM('user', 'admin'),
+        allowNull: false,
+        defaultValue: 'user',
+      },
+      resetPasswordToken: {
+        type: DataTypes.STRING,
+        allowNull: true,
+      },
+      resetPasswordExpires: {
+        type: DataTypes.DATE,
+        allowNull: true,
+      },
+    },
+    {
+      sequelize,
+      modelName: 'User',
+      tableName: 'users',
+      timestamps: true,
 
-// Hash the password whenever it changes
-userSchema.pre('save', async function (next) {
-  if (!this.isModified('password')) return next();
-  this.password = await bcrypt.hash(this.password, 12);
-  next();
-});
+      // Equivalent of Mongoose `select: false`
+      defaultScope: {
+        attributes: { exclude: ['password', 'resetPasswordToken', 'resetPasswordExpires'] },
+      },
+      scopes: {
+        // Use when you need the secret fields, e.g. User.scope('withSecrets').findOne(...)
+        withSecrets: { attributes: { include: ['password', 'resetPasswordToken', 'resetPasswordExpires'] } },
+      },
 
-userSchema.methods.comparePassword = function (plain) {
-  return bcrypt.compare(plain, this.password);
+      hooks: {
+        // Hash the password whenever it changes
+        beforeSave: async (user) => {
+          if (user.changed('password')) {
+            user.password = await bcrypt.hash(user.password, 12);
+          }
+        },
+      },
+    }
+  );
+
+  return User;
 };
-
-// Never leak sensitive fields in API responses
-userSchema.methods.toSafeObject = function () {
-  return {
-    id: this._id,
-    name: this.name,
-    email: this.email,
-    role: this.role,
-    createdAt: this.createdAt,
-  };
-};
-
-module.exports = mongoose.model('User', userSchema);

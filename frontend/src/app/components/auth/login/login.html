@@ -67,12 +67,21 @@
           Keep me logged in
         </label>
 
-        <button
-          type="submit"
-          [disabled]="loginForm.invalid"
-          class="w-full rounded-md bg-[#f2b134] px-4 py-3 font-semibold text-slate-900 transition hover:bg-[#e5a21f] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#27356b] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50">
-          Log in
-        </button>
+       
+      @if (successMessage) {
+  <div class="rounded-md bg-green-50 px-4 py-3 text-sm text-green-800">{{ successMessage }}</div>
+}
+@if (errorMessage) {
+  <div class="rounded-md bg-red-50 px-4 py-3 text-sm text-red-700">{{ errorMessage }}</div>
+}
+
+<button
+  type="submit"
+  [disabled]="isSubmitting"
+  class="w-full rounded-md bg-[#f2b134] px-4 py-3 font-semibold text-slate-900 transition hover:bg-[#e5a21f] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#27356b] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50">
+  {{ isSubmitting ? 'Signing in...' : 'Log in' }}
+</button>
+
       </form>
 
       <p class="mt-8 text-sm text-slate-600">

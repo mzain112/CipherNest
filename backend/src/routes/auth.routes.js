@@ -6,7 +6,7 @@ const { protect } = require('../middleware/auth.middleware');
 const validate = require('../middleware/validate.middleware');
 const rules = require('../validators/auth.validators');
 
-// Slows down brute-force attempts on credential endpoints
+
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 20,
@@ -22,6 +22,7 @@ router.post('/register',
     ctrl.register);
     
 router.post('/login', authLimiter, rules.loginRules, validate, ctrl.login);
+
 router.post('/refresh', ctrl.refresh);
 router.post('/logout', ctrl.logout);
 

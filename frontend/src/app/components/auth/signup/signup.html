@@ -67,17 +67,30 @@
           {{ showPassword ? 'Hide passwords' : 'Show passwords' }}
         </button>
 
-        <label class="flex items-start gap-2 text-sm text-slate-600">
-          <input type="checkbox" formControlName="terms" class="mt-0.5 h-4 w-4 rounded border-slate-300 text-[#27356b] focus:ring-[#27356b]" />
-          <span>I agree to the <a routerLink="/terms" class="text-[#27356b] underline underline-offset-4">terms</a> and <a routerLink="/privacy" class="text-[#27356b] underline underline-offset-4">privacy policy</a>.</span>
-        </label>
+        <div>
+          <label class="flex items-start gap-2 text-sm text-slate-600">
+            <input type="checkbox" formControlName="terms" class="mt-0.5 h-4 w-4 rounded border-slate-300 text-[#27356b] focus:ring-[#27356b]" />
+            <span>I agree to the <a routerLink="/terms" class="text-[#27356b] underline underline-offset-4">terms</a> and <a routerLink="/privacy" class="text-[#27356b] underline underline-offset-4">privacy policy</a>.</span>
+          </label>
+          @if (signupForm.controls['terms'].touched && signupForm.controls['terms'].invalid) {
+            <p class="mt-1 text-sm text-red-600">You must accept the terms to continue.</p>
+          }
+        </div>
+
+        @if (successMessage) {
+          <div class="rounded-md bg-green-50 px-4 py-3 text-sm text-green-800">{{ successMessage }}</div>
+        }
+        @if (errorMessage) {
+          <div class="rounded-md bg-red-50 px-4 py-3 text-sm text-red-700">{{ errorMessage }}</div>
+        }
 
         <button
           type="submit"
-          [disabled]="signupForm.invalid"
+          [disabled]="isSubmitting"
           class="w-full rounded-md bg-[#f2b134] px-4 py-3 font-semibold text-slate-900 transition hover:bg-[#e5a21f] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#27356b] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50">
-          Create account
+          {{ isSubmitting ? 'Creating account...' : 'Create account' }}
         </button>
+
       </form>
 
       <p class="mt-8 text-sm text-slate-600">
