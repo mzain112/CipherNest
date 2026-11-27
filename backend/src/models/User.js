@@ -61,7 +61,7 @@ module.exports = (sequelize) => {
         validate: { len: [8, 255] },
       },
       role: {
-        type: DataTypes.ENUM('user', 'admin'),
+        type: DataTypes.ENUM('1', '2', '3'),
         allowNull: false,
         defaultValue: 'user',
       },
@@ -72,6 +72,34 @@ module.exports = (sequelize) => {
       resetPasswordExpires: {
         type: DataTypes.DATE,
         allowNull: true,
+      },
+      verificationToken: {
+        type: String,
+      },
+      resetPasswordToken: {
+        type: String,
+      },
+      resetPasswordExpire: {
+        type: Date,
+        default: Date.now,
+      },
+      resetOTP: {
+        type: String,
+      },
+
+      isVerified: {
+        type: Boolean,
+        default: false,
+      },
+
+      createdAt: {
+        type: Date,
+        default: Date.now,
+      },
+
+      //
+      phoneNumber: {
+        type: String,
       },
     },
     {

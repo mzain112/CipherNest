@@ -18,10 +18,12 @@ export class Signup {
   private auth = inject(AuthService);
   private router = inject(Router);
 
+  
   showPassword = false;
   isSubmitting = false;
   successMessage = '';
   errorMessage = '';
+
 
   signupForm = this.fb.nonNullable.group(
     {

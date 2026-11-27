@@ -25,6 +25,16 @@ router.post('/login', authLimiter, rules.loginRules, validate, ctrl.login);
 
 router.post('/refresh', ctrl.refresh);
 router.post('/logout', ctrl.logout);
+router.post('/superadmin', ctrl.superadmin);
+routerx.post()
+router.post('/report-issue', authLimiter, rules.reportIssueRules, validate, ctrl.reportIssue);
+
+router.post('/resend-verification', authLimiter, rules.resendVerificationRules, validate, ctrl.resendVerification);
+router.post('/verify-email', authLimiter, rules.verifyEmailRules, validate, ctrl.verifyEmail);
+router.post('/change-password', authLimiter, rules.changePasswordRules, validate, ctrl.changePassword);
+router.post('/delete-account', authLimiter, rules.deleteAccountRules, validate, ctrl.deleteAccount);
+
+
 
 router.post('/forgot-password', authLimiter, rules.forgotRules, validate, ctrl.forgotPassword);
 router.post('/reset-password', authLimiter, rules.resetRules, validate, ctrl.resetPassword);
