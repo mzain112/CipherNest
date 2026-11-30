@@ -30,7 +30,7 @@
               }
             ],
             "styles": [
-              "src/styles.less"
+              "src/styles.less",
               "src/tailwind.css"
             ]
           },

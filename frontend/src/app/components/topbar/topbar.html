@@ -1,0 +1,45 @@
+<header class="sticky top-0 z-10 flex h-14 items-center gap-4 border-b border-line bg-white px-4">
+
+  <nav aria-label="Breadcrumb" class="flex items-center gap-2 text-[13px] text-faint">
+
+    <span>Dashboard</span>
+
+    @for (c of crumbs(); track c; let last = $last) {
+      <span>/</span>
+      <span [class]="last ? 'font-semibold text-ink' : ''">
+        {{ c }}
+      </span>
+    }
+
+  </nav>
+
+  <div class="ml-auto flex items-center gap-4">
+
+    <div role="radiogroup" aria-label="Environment" class="flex items-center gap-1">
+
+      @for (e of env.envs; track e) {
+        <button
+          type="button"
+          role="radio"
+          [attr.aria-checked]="env.current() === e"
+          (click)="env.current.set(e)"
+          class="rounded-full px-3.5 py-1.5 text-[11.5px] font-medium transition-colors"
+          [class]="env.current() === e
+            ? 'bg-navy text-white font-semibold'
+            : 'text-muted hover:bg-canvas'">
+          {{ e }}
+        </button>
+      }
+
+    </div>
+
+    <div class="flex items-center gap-2 rounded-full border border-line py-1 pl-1 pr-3">
+      <span class="grid h-5 w-5 place-items-center rounded-full bg-accent-soft text-[8px] font-bold text-navy">
+        ER
+      </span>
+      <span class="text-[11px] font-medium">Elena</span>
+    </div>
+
+  </div>
+
+</header>

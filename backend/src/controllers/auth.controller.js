@@ -38,7 +38,9 @@ const startSession = async (user, res, remember) => {
     remember,
   });
 
-  res.cookie('refreshToken', refreshToken, cookieOptions(days * DAY_MS));
+  res.cookie('refreshToken',
+              refreshToken, 
+              cookieOptions(days * DAY_MS));
 
   return accessToken;
 };
@@ -69,6 +71,8 @@ exports.register = asyncHandler(async (req, res) => {
   res.status(201).json({ status: 'success', accessToken, user: user.toSafeObject() });
 });
 
+
+
 // POST /api/auth/login
 exports.login = asyncHandler(async (req, res) => {
   const { password, remember } = req.body;
@@ -85,6 +89,9 @@ exports.login = asyncHandler(async (req, res) => {
 
   res.status(200).json({ status: 'success', accessToken, user: user.toSafeObject() });
 });
+
+
+
 
 // POST /api/auth/refresh
 exports.refresh = asyncHandler(async (req, res) => {
@@ -207,4 +214,26 @@ exports.resetPassword = asyncHandler(async (req, res) => {
     status: 'success',
     message: 'Password updated. Please log in with your new password.',
   });
+});
+
+
+
+
+exports.logout = asyncHandler(async (req, res) => {
+  const token = req.cookies?.refreshToken;
+
+  if (token) {
+    await RefreshToken.destroy({ where: { tokenHash: hashToken(token) } });
+  }
+
+  res.clearCookie('refreshToken', refreshCookieOptions);
+  res.status(200).json({ status: 'success', message: 'Logged out successfully.' });
+});
+
+// POST /api/auth/logout-all  (every device)
+exports.logoutAll = asyncHandler(async (req, res) => {
+  await RefreshToken.destroy({ where: { userId: req.user.id } });
+
+  res.clearCookie('refreshToken', refreshCookieOptions);
+  res.status(200).json({ status: 'success', message: 'Logged out from all devices.' });
 });

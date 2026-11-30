@@ -63,7 +63,7 @@ module.exports = (sequelize) => {
       role: {
         type: DataTypes.ENUM('1', '2', '3'),
         allowNull: false,
-        defaultValue: 'user',
+        defaultValue: '3',
       },
       resetPasswordToken: {
         type: DataTypes.STRING,

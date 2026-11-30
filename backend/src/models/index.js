@@ -38,10 +38,11 @@ const connectDB = async ({ sync = false } = {}) => {
     console.log('Database connected.');
 
     // Dev only. Use migrations in production.
-    if (sync) {
-      await sequelize.sync({ alter: true });
-      console.log('Database synced.');
-    }
+    // if (sync) {
+    //   await sequelize.sync({ alter: true });
+    //   console.log('Database synced.');
+      
+    // }
   } catch (err) {
     if (err.name === 'SequelizeConnectionRefusedError') {
       console.error('Database refused the connection. Is the DB server running?');
@@ -53,6 +54,10 @@ const connectDB = async ({ sync = false } = {}) => {
       console.error('Database connection timed out.');
     } else {
       console.error('Database connection failed:', err.message);
+      console.error('Database connection failed:', err);
+      // console.error('SQL Query:', err.sql);
+      // console.error('Parameters:', err.parameters);
+      // console.trace('sequelize.sync() called from:');
     }
     throw err;
   }

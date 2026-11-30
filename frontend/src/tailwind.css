@@ -1,1 +1,11 @@
 @import "tailwindcss";
+
+@theme {
+  --color-canvas: #f6f5f2;
+  --color-line: #e5e7eb;
+  --color-faint: #8b93a5;
+  --color-muted: #64748b;
+  --color-ink: #1f2937;
+  --color-navy: #27356b;
+  --color-accent-soft: #fff3d4;
+}

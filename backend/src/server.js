@@ -2,10 +2,10 @@ require('dotenv').config();
 
 const express = require('express');
 const cors = require('cors');
-
-
 const { connectDB, closeDB } = require('./models');
 const authRoutes = require('./routes/auth.routes');
+
+
 
 
 const app = express();
@@ -38,12 +38,11 @@ app.get('/health', (req, res) => {
 // Routes
 app.use('/api/auth', authRoutes);
 
+
 // Here error handling  will be done ....
 app.use((req, res) => {
   res.status(404).json({ status: 'fail', message: 'Route not found.' });
 });
-
-
 
 
 // eslint-disable-next-line no-unused-vars
@@ -84,6 +83,9 @@ async function startServer() {
     process.exit(1);
   }
 }
+
+
+
 
 startServer();
 
