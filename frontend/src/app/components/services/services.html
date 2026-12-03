@@ -1,0 +1,72 @@
+<div class="page">
+  <header class="flex flex-wrap items-center justify-between gap-4">
+    <div>
+      <h1 class="page-title">Services</h1>
+      <p class="page-sub">Your backends. The gateway forwards allowed requests to these addresses.</p>
+    </div>
+    @if (canEdit()) { <button type="button" class="btn btn-primary" (click)="open(null)">Add service</button> }
+  </header>
+
+  @if (error()) { <p class="alert-error" role="alert">{{ error() }}</p> }
+
+  @if (editing() !== undefined) {
+    <form class="card space-y-4" [formGroup]="form" (ngSubmit)="save()" novalidate>
+      <h2 class="card-title">{{ editing() ? 'Edit service' : 'New service' }}</h2>
+      <div class="grid gap-4 md:grid-cols-2">
+        <div>
+          <label class="label" for="name">Name</label>
+          <input class="input" id="name" formControlName="name" maxlength="120" placeholder="Core banking API" />
+        </div>
+        <div>
+          <label class="label" for="baseUrl">Backend address</label>
+          <input class="input" id="baseUrl" formControlName="baseUrl" maxlength="500" placeholder="https://api.example.com" />
+          <p class="hint">Must be a public https address.</p>
+        </div>
+        <div>
+          <label class="label" for="description">Description (optional)</label>
+          <input class="input" id="description" formControlName="description" maxlength="500" />
+        </div>
+        <div>
+          <label class="label" for="timeout">Timeout (seconds)</label>
+          <input class="input" id="timeout" type="number" min="1" max="60" formControlName="timeoutSeconds" />
+        </div>
+      </div>
+      @if (formError()) { <p class="alert-error" role="alert">{{ formError() }}</p> }
+      <div class="flex gap-2">
+        <button type="submit" class="btn btn-primary" [disabled]="saving()">{{ saving() ? 'Saving...' : 'Save service' }}</button>
+        <button type="button" class="btn" (click)="editing.set(undefined)">Cancel</button>
+      </div>
+    </form>
+  }
+
+  <section class="card overflow-x-auto p-0">
+    @if (loading()) {
+      <p class="empty">Loading...</p>
+    } @else if (!services().length) {
+      <p class="empty">No services yet. Add your backend first, then create endpoints for it.</p>
+    } @else {
+      <table class="tbl">
+        <thead><tr><th>Name</th><th>Backend address</th><th>Timeout</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+          @for (s of services(); track s.id) {
+            <tr>
+              <td><p class="font-medium">{{ s.name }}</p><p class="text-xs text-muted">{{ s.description }}</p></td>
+              <td class="font-mono text-xs break-all">{{ s.baseUrl }}</td>
+              <td>{{ s.timeoutMs / 1000 }}s</td>
+              <td><span class="pill" [class.pill-good]="s.status === 'active'">{{ s.status }}</span></td>
+              <td class="text-right whitespace-nowrap">
+                @if (canEdit()) {
+                  <div class="flex justify-end gap-4">
+                    <button type="button" class="btn-link" (click)="open(s)">Edit</button>
+                    <button type="button" class="btn-link" (click)="toggle(s)">{{ s.status === 'active' ? 'Disable' : 'Enable' }}</button>
+                    <button type="button" class="btn-link-danger" (click)="remove(s)">Delete</button>
+                  </div>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </section>
+</div>

@@ -1,45 +1,29 @@
-import { CanActivateFn , Router} from '@angular/router';
 import { inject } from '@angular/core';
-import { AuthService } from '../services/auth';
+import { CanActivateFn, Router } from '@angular/router';
 import { map } from 'rxjs';
+import { AuthService, Role } from '../services/auth';
 
-
-// export const authGuard: CanActivateFn = (route, state) => {
-//   return true;
-// };
-
-
-export const authGuard: CanActivateFn = (route, state) => {
-  const authService = inject(AuthService);
+/** Requires a login. With `data: { roles: [...] }` it also requires one of those roles. */
+export const authGuard: CanActivateFn = (route) => {
+  const auth = inject(AuthService);
   const router = inject(Router);
 
-  if (authService.isAuthenticated()) {
-    return true;
-  }
-
-  return router.createUrlTree(['/login']);
+  return auth.ensureSession().pipe(
+    map((loggedIn) => {
+      if (!loggedIn) return router.createUrlTree(['/login']);
+      const roles = route.data['roles'] as Role[] | undefined;
+      const role = auth.user()?.role;
+      if (!roles || (role && roles.includes(role))) return true;
+      return router.createUrlTree([auth.homeUrl()]);
+    }),
+  );
 };
 
-
-
-export const roleGuard: CanActivateFn = (route, state) => {
-
-  const authService = inject(AuthService);
+/** Sends people who are already logged in straight to their dashboard. */
+export const guestGuard: CanActivateFn = () => {
+  const auth = inject(AuthService);
   const router = inject(Router);
-
-  const allowedRoles = route.data['roles'] as string[];
-
-  return authService.getUser().pipe(
-
-    map(user => {
-
-      if (allowedRoles.includes(user.role)) {
-        return true;
-      }
-
-      return router.createUrlTree(['/unauthorized']);
-
-    })
-
+  return auth.ensureSession().pipe(
+    map((loggedIn) => (loggedIn && auth.homeUrl() !== '/login' ? router.createUrlTree([auth.homeUrl()]) : true)),
   );
 };

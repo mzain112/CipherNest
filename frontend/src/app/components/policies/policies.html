@@ -1,0 +1,145 @@
+<div class="page">
+  <header class="flex flex-wrap items-center justify-between gap-4">
+    <div>
+      <h1 class="page-title">Security policies</h1>
+      <p class="page-sub">Create a policy once, then attach it to any endpoint. Changes apply immediately.</p>
+    </div>
+    @if (canEdit()) { <button type="button" class="btn btn-primary" (click)="open(null)">Add policy</button> }
+  </header>
+
+  @if (error()) { <p class="alert-error" role="alert">{{ error() }}</p> }
+
+  @if (editing() !== undefined) {
+    <form class="card space-y-5" [formGroup]="form" (ngSubmit)="save()" novalidate>
+      <h2 class="card-title">{{ editing() ? 'Edit policy' : 'New policy' }}</h2>
+
+      @if (!editing()) {
+        <fieldset>
+          <legend class="label">Type</legend>
+          <div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            @for (t of types; track t.type) {
+              <label class="cursor-pointer rounded-lg border border-line p-3 text-sm has-checked:border-navy has-checked:bg-canvas">
+                <span class="flex items-center gap-2 font-medium text-ink">
+                  <input type="radio" name="policyType" class="accent-navy" [checked]="type() === t.type" (change)="type.set(t.type)" />
+                  {{ t.label }}
+                </span>
+                <span class="mt-1 block text-xs text-muted">{{ t.help }}</span>
+              </label>
+            }
+          </div>
+        </fieldset>
+      }
+
+      <div class="max-w-md">
+        <label class="label" for="name">Name</label>
+        <input class="input" id="name" formControlName="name" maxlength="120" [placeholder]="typeLabels[type()]" />
+      </div>
+
+      @switch (type()) {
+        @case ('RATE_LIMIT') {
+          <div class="grid gap-4 md:grid-cols-3">
+            <div>
+              <label class="label" for="limit">Requests allowed</label>
+              <input class="input" id="limit" type="number" min="1" formControlName="limit" />
+            </div>
+            <div>
+              <label class="label" for="window">Time window (seconds)</label>
+              <input class="input" id="window" type="number" min="1" max="86400" formControlName="windowSeconds" />
+            </div>
+            <div>
+              <label class="label" for="keyBy">Count by</label>
+              <select class="input" id="keyBy" formControlName="keyBy">
+                <option value="api_key">API key</option>
+                <option value="ip">IP address</option>
+              </select>
+              <p class="hint">Requests without a key are counted by IP address.</p>
+            </div>
+          </div>
+        }
+        @case ('IP_ALLOWLIST') {
+          <div class="max-w-md">
+            <label class="label" for="cidrs">Allowed IP addresses</label>
+            <textarea class="input font-mono" id="cidrs" rows="4" formControlName="cidrs" placeholder="203.0.113.10&#10;198.51.100.0/24"></textarea>
+            <p class="hint">One address or range per line. Everyone else is blocked.</p>
+          </div>
+        }
+        @case ('JWT_AUTH') {
+          <div class="grid gap-4 md:grid-cols-2">
+            <div class="md:col-span-2">
+              <label class="label" for="jwks">Public keys address (JWKS URL)</label>
+              <input class="input" id="jwks" formControlName="jwksUrl" placeholder="https://auth.example.com/.well-known/jwks.json" />
+            </div>
+            <div><label class="label" for="issuer">Issuer</label><input class="input" id="issuer" formControlName="issuer" placeholder="https://auth.example.com" /></div>
+            <div><label class="label" for="audience">Audience</label><input class="input" id="audience" formControlName="audience" placeholder="my-api" /></div>
+            <div>
+              <label class="label" for="alg">Algorithm</label>
+              <select class="input" id="alg" formControlName="algorithm">
+                @for (a of algorithms; track a) { <option [value]="a">{{ a }}</option> }
+              </select>
+            </div>
+            <div>
+              <label class="label" for="claim">Role field in the token</label>
+              <input class="input" id="claim" formControlName="roleClaim" />
+              <p class="hint">Used by role rules.</p>
+            </div>
+          </div>
+        }
+        @case ('ACCESS_RULES') {
+          <div formArrayName="rules" class="max-w-md space-y-2">
+            <p class="label">Rules</p>
+            @for (rule of rules.controls; track rule; let i = $index) {
+              <div [formGroupName]="i" class="flex items-center gap-2">
+                <select class="input w-28 shrink-0" formControlName="effect" aria-label="Effect">
+                  <option value="ALLOW">Allow</option>
+                  <option value="DENY">Deny</option>
+                </select>
+                <input class="input" formControlName="role" maxlength="80" placeholder="manager" aria-label="Role" />
+                @if (rules.length > 1) { <button type="button" class="btn-link-danger" (click)="rules.removeAt(i)">Remove</button> }
+              </div>
+            }
+            <button type="button" class="btn-link" (click)="addRule()">Add rule</button>
+            <p class="hint">Roles without an Allow rule are blocked. Deny always wins.</p>
+          </div>
+        }
+      }
+
+      @if (formError()) { <p class="alert-error" role="alert">{{ formError() }}</p> }
+      <div class="flex gap-2">
+        <button type="submit" class="btn btn-primary" [disabled]="saving()">{{ saving() ? 'Saving...' : 'Save policy' }}</button>
+        <button type="button" class="btn" (click)="editing.set(undefined)">Cancel</button>
+      </div>
+    </form>
+  }
+
+  <section class="card overflow-x-auto p-0">
+    @if (loading()) {
+      <p class="empty">Loading...</p>
+    } @else if (!policies().length) {
+      <p class="empty">No policies yet. An API key and a rate limit are a good start.</p>
+    } @else {
+      <table class="tbl">
+        <thead><tr><th>Name</th><th>Type</th><th>Settings</th><th>Used by</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+          @for (p of policies(); track p.id) {
+            <tr>
+              <td class="font-medium">{{ p.name }}</td>
+              <td><span class="pill">{{ typeLabels[p.policyType] }}</span></td>
+              <td class="max-w-xs break-words text-muted">{{ describe(p) }}</td>
+              <td class="whitespace-nowrap">{{ p.endpointCount }} {{ p.endpointCount === 1 ? 'endpoint' : 'endpoints' }}</td>
+              <td><span class="pill" [class.pill-good]="p.status === 'active'">{{ p.status }}</span></td>
+              <td>
+                @if (canEdit()) {
+                  <div class="flex justify-end gap-4">
+                    <button type="button" class="btn-link" (click)="open(p)">Edit</button>
+                    <button type="button" class="btn-link" (click)="toggle(p)">{{ p.status === 'active' ? 'Disable' : 'Enable' }}</button>
+                    <button type="button" class="btn-link-danger" (click)="remove(p)">Delete</button>
+                  </div>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </section>
+</div>

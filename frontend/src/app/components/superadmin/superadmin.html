@@ -1,1 +1,190 @@
-<p>superadmin works!</p>
+<div class="page">
+  <header class="flex flex-wrap items-center justify-between gap-4">
+    <div>
+      <h1 class="page-title">Organizations</h1>
+      <p class="page-sub">Companies whose API traffic goes through the gateway.</p>
+    </div>
+    <button type="button" class="btn btn-primary" (click)="openForm()">Add organization</button>
+  </header>
+
+  @if (error()) { <p class="alert-error" role="alert">{{ error() }}</p> }
+
+  @if (invite(); as i) {
+    <app-secret-box [heading]="'Send this link to ' + i.email" [value]="i.link" (closed)="invite.set(null)"
+      note="They use it to choose a password. It works once, expires in 72 hours, and is not shown again." />
+  }
+
+  @if (formOpen()) {
+    <form class="card space-y-4" [formGroup]="form" (ngSubmit)="create()" novalidate>
+      <h2 class="card-title">New organization</h2>
+      <div class="grid gap-4 md:grid-cols-2">
+        <div>
+          <label class="label" for="name">Company name</label>
+          <input class="input" id="name" formControlName="name" maxlength="150" (input)="suggestSlug()" placeholder="Softbirds" />
+        </div>
+        <div>
+          <label class="label" for="contactEmail">Company contact email (optional)</label>
+          <input class="input" id="contactEmail" type="email" formControlName="contactEmail" />
+        </div>
+        <div>
+          <label class="label" for="adminName">Client admin name</label>
+          <input class="input" id="adminName" formControlName="adminName" maxlength="100" />
+        </div>
+        <div>
+          <label class="label" for="adminEmail">Client admin email</label>
+          <input class="input" id="adminEmail" type="email" formControlName="adminEmail" />
+        </div>
+      </div>
+
+      <ng-container [ngTemplateOutlet]="apiFields" [ngTemplateOutletContext]="{ slug: form.controls.slug.value }" />
+
+      <div class="max-w-md">
+        <label class="label" for="slug">Gateway name</label>
+        <input class="input" id="slug" formControlName="slug" (blur)="tidySlug()" placeholder="softbirds" />
+        <p class="hint break-all">
+          Apps call {{ gatewayUrl }}/<strong>{{ form.controls.slug.value || 'softbirds' }}</strong> instead of the company URL. This can't be changed later.
+        </p>
+      </div>
+      @if (formError()) { <p class="alert-error" role="alert">{{ formError() }}</p> }
+      <div class="flex gap-2">
+        <button type="submit" class="btn btn-primary" [disabled]="saving()">{{ saving() ? 'Creating...' : 'Create organization' }}</button>
+        <button type="button" class="btn" (click)="formOpen.set(false)">Cancel</button>
+      </div>
+    </form>
+  }
+
+  @if (endpointsFor(); as org) {
+    <form class="card space-y-4" [formGroup]="apiForm" (ngSubmit)="saveEndpoints(org)" novalidate>
+      <h2 class="card-title">Add endpoints to {{ org.name }}</h2>
+      @if (org.endpoints.length) {
+        <div class="flex flex-wrap gap-1">
+          <span class="text-xs text-muted">Already added:</span>
+          @for (e of org.endpoints; track e.method + e.path) { <span class="pill font-mono">{{ e.method }} {{ e.path }}</span> }
+        </div>
+      }
+      <ng-container [ngTemplateOutlet]="apiFields" [ngTemplateOutletContext]="{ slug: org.slug }" />
+      @if (formError()) { <p class="alert-error" role="alert">{{ formError() }}</p> }
+      <div class="flex gap-2">
+        <button type="submit" class="btn btn-primary" [disabled]="saving()">{{ saving() ? 'Saving...' : 'Save endpoints' }}</button>
+        <button type="button" class="btn" (click)="endpointsFor.set(null)">Cancel</button>
+      </div>
+    </form>
+  }
+
+  @if (deleting(); as org) {
+    <form class="card space-y-4 border-red-300" (submit)="$event.preventDefault(); remove(org, confirmName.value)">
+      <div>
+        <h2 class="card-title">Delete {{ org.name }}?</h2>
+        <p class="mt-1 text-sm text-muted">
+          This permanently deletes the company, its {{ org.endpoints.length }} endpoint(s), policies, API keys and
+          {{ org.admins.length }} admin account(s). Its API stops working immediately. To pause it instead, use Suspend.
+        </p>
+      </div>
+      <div class="max-w-md">
+        <label class="label" for="confirmName">Type <strong>{{ org.slug }}</strong> to confirm</label>
+        <input class="input" id="confirmName" #confirmName autocomplete="off" />
+      </div>
+      @if (formError()) { <p class="alert-error" role="alert">{{ formError() }}</p> }
+      <div class="flex gap-2">
+        <button type="submit" class="btn border-red-700 bg-red-700 text-white hover:bg-red-800" [disabled]="saving()">{{ saving() ? 'Deleting...' : 'Delete organization' }}</button>
+        <button type="button" class="btn" (click)="deleting.set(null)">Cancel</button>
+      </div>
+    </form>
+  }
+
+  <section class="grid grid-cols-2 gap-4 lg:grid-cols-4">
+    @for (t of totals(); track t.label) {
+      <div class="card">
+        <p class="text-sm text-muted">{{ t.label }}</p>
+        <p class="mt-1 text-2xl font-bold text-ink">{{ t.value | number }}</p>
+      </div>
+    }
+  </section>
+
+  <section class="card overflow-x-auto p-0">
+    @if (loading()) {
+      <p class="empty">Loading...</p>
+    } @else if (!orgs().length) {
+      <p class="empty">No organizations yet. Add the first company to start protecting its API.</p>
+    } @else {
+      <table class="tbl">
+        <thead><tr><th>Company</th><th>Client admins</th><th>Endpoints</th><th>Requests (24h)</th><th>Blocked (24h)</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+          @for (org of orgs(); track org.id) {
+            <tr>
+              <td>
+                <p class="font-medium">{{ org.name }}</p>
+                @for (url of org.urls; track url) { <p class="text-xs break-all text-muted">{{ url }}</p> }
+                <p class="font-mono text-xs text-muted">Gateway: /{{ org.slug }}</p>
+                <p class="mt-1 text-xs text-muted">Added {{ org.createdAt | date: 'mediumDate' }}</p>
+              </td>
+              <td>
+                @for (admin of org.admins; track admin.id) {
+                  <div class="mb-2">
+                    <p>{{ admin.name }}</p>
+                    <p class="text-xs text-muted">{{ admin.email }}@if (!admin.lastLoginAt) { · never logged in }</p>
+                    <button type="button" class="btn-link text-xs" (click)="reinvite(org, admin)">New password link</button>
+                  </div>
+                }
+                @if (addAdminFor() === org.id) {
+                  <form class="w-56 space-y-2" [formGroup]="adminForm" (ngSubmit)="addAdmin(org)" novalidate>
+                    <input class="input" formControlName="name" placeholder="Name" aria-label="New admin name" />
+                    <input class="input" type="email" formControlName="email" placeholder="Email" aria-label="New admin email" />
+                    @if (formError()) { <p class="text-xs text-red-700" role="alert">{{ formError() }}</p> }
+                    <div class="flex gap-2">
+                      <button type="submit" class="btn btn-primary" [disabled]="saving()">Add</button>
+                      <button type="button" class="btn" (click)="addAdminFor.set(null)">Cancel</button>
+                    </div>
+                  </form>
+                } @else {
+                  <button type="button" class="btn-link text-xs" (click)="openAddAdmin(org)">Add another admin</button>
+                }
+              </td>
+              <td>
+                <p>{{ org.endpoints.length | number }}</p>
+                <button type="button" class="btn-link text-xs whitespace-nowrap" (click)="openEndpoints(org)">Add endpoints</button>
+              </td>
+              <td>{{ org.requests24h | number }}</td>
+              <td>{{ org.blocked24h | number }}</td>
+              <td><span class="pill" [class.pill-good]="org.status === 'active'" [class.pill-bad]="org.status === 'suspended'">{{ org.status }}</span></td>
+              <td>
+                <div class="flex justify-end gap-4">
+                  <button type="button" class="btn-link" (click)="toggle(org)">{{ org.status === 'active' ? 'Suspend' : 'Activate' }}</button>
+                  <button type="button" class="btn-link-danger" (click)="openDelete(org)">Delete</button>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </section>
+</div>
+
+<ng-template #apiFields let-slug="slug">
+  <div [formGroup]="apiForm" class="space-y-4">
+    <div class="max-w-md">
+      <label class="label" for="baseUrl">Company URL</label>
+      <input class="input" id="baseUrl" formControlName="baseUrl" maxlength="500" (blur)="tidyUrl()" placeholder="https://softbirds.vercel.app" />
+      <p class="hint">The real address of the company's API. The gateway forwards allowed requests here.</p>
+    </div>
+
+    <fieldset formArrayName="endpoints" class="space-y-2">
+      <legend class="label">Endpoints</legend>
+      @for (row of apiForm.controls.endpoints.controls; track row; let i = $index) {
+        <div [formGroupName]="i" class="flex max-w-2xl items-center gap-2">
+          <select class="input w-28 shrink-0" formControlName="method" aria-label="Method">
+            @for (m of methods; track m) { <option [value]="m">{{ m }}</option> }
+          </select>
+          <input class="input font-mono" formControlName="path" maxlength="300" placeholder="/api/users/:id" aria-label="Endpoint path" />
+          @if (apiForm.controls.endpoints.length > 1) {
+            <button type="button" class="btn-link-danger" (click)="apiForm.controls.endpoints.removeAt(i)">Remove</button>
+          }
+        </div>
+      }
+      <button type="button" class="btn-link" (click)="addRow()">Add another endpoint</button>
+      <p class="hint break-all">Example: {{ gatewayUrl }}/{{ slug || 'softbirds' }}/api/users forwards to the company URL + /api/users. Use :id for parts that change.</p>
+    </fieldset>
+    <p class="alert-warn">New endpoints are open to everyone until the client admin attaches security policies to them.</p>
+  </div>
+</ng-template>

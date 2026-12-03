@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -16,10 +16,9 @@ export class Login {
   private auth = inject(AuthService);
   private router = inject(Router);
 
-  showPassword = false;
-  isSubmitting = false;
-  successMessage = '';
-  errorMessage = '';
+  showPassword = signal(false);
+  isSubmitting = signal(false);
+  errorMessage = signal('');
 
   loginForm = this.fb.nonNullable.group({
     email: ['', [Validators.required, Validators.email]],
@@ -28,29 +27,30 @@ export class Login {
   });
 
   onSubmit(): void {
-    this.successMessage = '';
-    this.errorMessage = '';
+    this.errorMessage.set('');
 
     if (this.loginForm.invalid) {
       this.loginForm.markAllAsTouched();
       return;
     }
-    if (this.isSubmitting) return; // prevent double submit
+    if (this.isSubmitting()) return; // prevent double submit
 
     const { email, password, remember } = this.loginForm.getRawValue();
-    this.isSubmitting = true;
+    this.isSubmitting.set(true);
 
     this.auth
       .login({ email, password, remember })
-      .pipe(finalize(() => (this.isSubmitting = false)))
+      .pipe(finalize(() => this.isSubmitting.set(false)))
       .subscribe({
-        next: () => {
-          this.successMessage = 'Login successful! Redirecting to home...';
-          this.loginForm.reset();
-          setTimeout(() => this.router.navigate(['/home']), 1500);
+        next: (user) => {
+          if (!user.role) {
+            this.errorMessage.set('Your account is not linked to an organization. Contact your administrator.');
+            return;
+          }
+          this.router.navigateByUrl(this.auth.homeUrl());
         },
         error: (err: HttpErrorResponse) => {
-          this.errorMessage = this.getErrorMessage(err);
+          this.errorMessage.set(this.getErrorMessage(err));
         },
       });
   }

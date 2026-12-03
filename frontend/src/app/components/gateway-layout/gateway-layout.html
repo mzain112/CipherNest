@@ -1,0 +1,38 @@
+<div class="min-h-screen bg-canvas md:flex">
+
+  <aside class="flex shrink-0 flex-col border-line bg-white max-md:border-b md:sticky md:top-0 md:h-screen md:w-60 md:border-r">
+
+    <div class="flex items-center justify-between gap-3 px-5 py-4">
+      <div class="min-w-0">
+        <p class="font-bold text-navy">CipherNest</p>
+        <p class="truncate text-xs text-muted">{{ auth.user()?.organization?.name ?? section }}</p>
+      </div>
+      <button type="button" class="btn md:hidden" (click)="signOut()">Sign out</button>
+    </div>
+
+    <nav class="flex gap-1 overflow-x-auto px-3 pb-3 md:flex-1 md:flex-col md:overflow-y-auto" aria-label="Main">
+      @for (item of nav; track item.label) {
+        @if (item.path) {
+          <a [routerLink]="item.path" routerLinkActive="bg-canvas font-semibold text-navy" ariaCurrentWhenActive="page"
+             class="flex shrink-0 items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-muted hover:bg-canvas">
+            <app-icon [name]="item.icon" /> {{ item.label }}
+          </a>
+        } @else {
+          <span class="flex shrink-0 items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-slate-400 max-md:hidden">
+            <app-icon [name]="item.icon" /> {{ item.label }} <span class="pill ml-auto">Soon</span>
+          </span>
+        }
+      }
+    </nav>
+
+    <div class="border-t border-line p-4 max-md:hidden">
+      <p class="truncate text-sm font-medium text-ink">{{ auth.user()?.name }}</p>
+      <p class="truncate text-xs text-muted">{{ auth.user()?.email }}</p>
+      <button type="button" class="btn mt-3 w-full" (click)="signOut()">Sign out</button>
+    </div>
+  </aside>
+
+  <main class="min-w-0 flex-1">
+    <router-outlet />
+  </main>
+</div>

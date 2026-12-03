@@ -1,0 +1,78 @@
+<div class="page">
+  <header class="flex flex-wrap items-center justify-between gap-4">
+    <div>
+      <h1 class="page-title">Consumers and keys</h1>
+      <p class="page-sub">Apps that call your API. Keys are checked on endpoints that have an API key policy.</p>
+    </div>
+    @if (canEdit()) { <button type="button" class="btn btn-primary" (click)="open()">Add consumer</button> }
+  </header>
+
+  @if (error()) { <p class="alert-error" role="alert">{{ error() }}</p> }
+
+  @if (newKey(); as k) {
+    <app-secret-box [heading]="'New API key for ' + k.consumer" [value]="k.value" (closed)="newKey.set(null)"
+      note="Copy it now. We store only a fingerprint, so it can't be shown again." />
+  }
+
+  @if (formOpen()) {
+    <form class="card space-y-4" [formGroup]="form" (ngSubmit)="save()" novalidate>
+      <h2 class="card-title">New consumer</h2>
+      <div class="grid gap-4 md:grid-cols-2">
+        <div><label class="label" for="name">Name</label><input class="input" id="name" formControlName="name" maxlength="120" placeholder="Mobile app" /></div>
+        <div><label class="label" for="description">Description (optional)</label><input class="input" id="description" formControlName="description" maxlength="500" /></div>
+      </div>
+      @if (formError()) { <p class="alert-error" role="alert">{{ formError() }}</p> }
+      <div class="flex gap-2">
+        <button type="submit" class="btn btn-primary" [disabled]="saving()">{{ saving() ? 'Saving...' : 'Save consumer' }}</button>
+        <button type="button" class="btn" (click)="formOpen.set(false)">Cancel</button>
+      </div>
+    </form>
+  }
+
+  @if (loading()) {
+    <p class="card empty">Loading...</p>
+  } @else if (!consumers().length) {
+    <p class="card empty">No consumers yet. Add one for each app that calls your API, then create a key for it.</p>
+  }
+
+  @for (c of consumers(); track c.id) {
+    <section class="card overflow-x-auto p-0">
+      <div class="flex flex-wrap items-center gap-3 border-b border-line px-4 py-3">
+        <div class="min-w-0 flex-1">
+          <h2 class="card-title">{{ c.name }} <span class="pill ml-1" [class.pill-good]="c.status === 'active'" [class.pill-bad]="c.status !== 'active'">{{ c.status }}</span></h2>
+          <p class="text-xs text-muted">{{ c.description }}</p>
+        </div>
+        @if (canEdit()) {
+          <button type="button" class="btn-link" (click)="toggle(c)">{{ c.status === 'active' ? 'Suspend' : 'Activate' }}</button>
+          <select #expiry class="input w-40" aria-label="Key expiry">
+            <option value="90">Expires in 90 days</option>
+            <option value="365">Expires in 1 year</option>
+            <option value="">Never expires</option>
+          </select>
+          <button type="button" class="btn" (click)="createKey(c, expiry.value)">Create key</button>
+        }
+      </div>
+      @if (c.keys.length) {
+        <table class="tbl">
+          <thead><tr><th>Key</th><th>Created</th><th>Expires</th><th>Last used</th><th>Status</th><th></th></tr></thead>
+          <tbody>
+            @for (k of c.keys; track k.id) {
+              <tr>
+                <td class="font-mono text-xs">cn_live_{{ k.keyPrefix }}...</td>
+                <td>{{ k.createdAt | date: 'mediumDate' }}</td>
+                <td>{{ k.expiresAt ? (k.expiresAt | date: 'mediumDate') : 'Never' }}</td>
+                <td>{{ k.lastUsedAt ? (k.lastUsedAt | date: 'short') : 'Not used yet' }}</td>
+                <td><span class="pill" [class.pill-good]="keyStatus(k) === 'active'">{{ keyStatus(k) }}</span></td>
+                <td class="text-right">
+                  @if (canEdit() && keyStatus(k) === 'active') { <button type="button" class="btn-link-danger" (click)="revoke(k)">Revoke</button> }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      } @else {
+        <p class="px-4 py-5 text-sm text-muted">No keys yet.</p>
+      }
+    </section>
+  }
+</div>

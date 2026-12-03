@@ -1,0 +1,68 @@
+<div class="page">
+  <header class="flex flex-wrap items-center justify-between gap-4">
+    <div>
+      <h1 class="page-title">Activity</h1>
+      <p class="page-sub">The latest requests to your API and the security events they caused.</p>
+    </div>
+    <button type="button" class="btn" (click)="load()">Refresh</button>
+  </header>
+
+  @if (error()) { <p class="alert-error" role="alert">{{ error() }}</p> }
+
+  <section class="card overflow-x-auto p-0">
+    <h2 class="card-title border-b border-line px-4 py-3">Security events</h2>
+    @if (!events().length) {
+      <p class="empty">{{ loading() ? 'Loading...' : 'No security events.' }}</p>
+    } @else {
+      <div class="max-h-72 overflow-y-auto">
+        <table class="tbl">
+          <thead><tr><th>Time</th><th>Event</th><th>Path</th><th>IP address</th><th>Severity</th></tr></thead>
+          <tbody>
+            @for (e of events(); track e.id) {
+              <tr>
+                <td class="whitespace-nowrap">{{ e.createdAt | date: 'MMM d, HH:mm:ss' }}</td>
+                <td>{{ reason(e.eventType) }}</td>
+                <td class="font-mono text-xs break-all">{{ e.details?.path }}</td>
+                <td class="font-mono text-xs">{{ e.ip }}</td>
+                <td><span class="pill" [class.pill-warn]="e.severity === 'medium'" [class.pill-bad]="e.severity === 'high' || e.severity === 'critical'">{{ e.severity }}</span></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+
+  <section class="card overflow-x-auto p-0">
+    <div class="flex flex-wrap items-center gap-3 border-b border-line px-4 py-3">
+      <h2 class="card-title flex-1">Requests</h2>
+      <div class="flex flex-wrap gap-1" role="group" aria-label="Filter requests">
+        @for (f of filters; track f.value) {
+          <button type="button" class="btn px-3 py-1" [class.btn-primary]="filter() === f.value" [attr.aria-pressed]="filter() === f.value" (click)="load(f.value)">{{ f.label }}</button>
+        }
+      </div>
+    </div>
+    @if (!requests().length) {
+      <p class="empty">{{ loading() ? 'Loading...' : 'No requests to show.' }}</p>
+    } @else {
+      <table class="tbl">
+        <thead><tr><th>Time</th><th>Request</th><th>Result</th><th>Reason</th><th>Time taken</th><th>IP address</th></tr></thead>
+        <tbody>
+          @for (r of requests(); track r.id) {
+            <tr>
+              <td class="whitespace-nowrap">{{ r.createdAt | date: 'MMM d, HH:mm:ss' }}</td>
+              <td class="font-mono text-xs break-all" [title]="'Request ID ' + r.requestId"><span class="pill mr-2">{{ r.method }}</span>{{ r.path }}</td>
+              <td class="whitespace-nowrap">
+                <span class="pill" [class.pill-good]="r.decision === 'allowed'" [class.pill-warn]="r.decision === 'rate_limited'" [class.pill-bad]="r.decision === 'denied' || r.decision === 'error'">{{ labels[r.decision] }}</span>
+                <span class="ml-1 text-xs text-muted">{{ r.statusCode }}</span>
+              </td>
+              <td>{{ reason(r.denyReason) }}</td>
+              <td class="whitespace-nowrap">{{ r.latencyMs }} ms</td>
+              <td class="font-mono text-xs">{{ r.clientIp }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </section>
+</div>

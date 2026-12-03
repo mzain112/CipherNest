@@ -41,20 +41,19 @@
         <div>
           <div class="flex items-baseline justify-between">
             <label for="password" class="block text-sm font-medium text-slate-700">Password</label>
-            <a routerLink="/forgot-password" class="text-sm text-[#27356b] underline-offset-4 hover:underline">Forgot password?</a>
           </div>
           <div class="relative">
             <input
               id="password"
-              [type]="showPassword ? 'text' : 'password'"
+              [type]="showPassword() ? 'text' : 'password'"
               formControlName="password"
               autocomplete="current-password"
               class="mt-1 block w-full border-0 border-b-2 border-slate-300 bg-transparent py-2 pl-0 pr-14 text-slate-900 focus:border-[#27356b] focus:outline-none focus:ring-0" />
             <button
               type="button"
-              (click)="showPassword = !showPassword"
+              (click)="showPassword.set(!showPassword())"
               class="absolute inset-y-0 right-0 text-sm text-slate-500 hover:text-slate-900">
-              {{ showPassword ? 'Hide' : 'Show' }}
+              {{ showPassword() ? 'Hide' : 'Show' }}
             </button>
           </div>
           @if (loginForm.controls['password'].touched && loginForm.controls['password'].invalid) {
@@ -68,25 +67,21 @@
         </label>
 
        
-      @if (successMessage) {
-  <div class="rounded-md bg-green-50 px-4 py-3 text-sm text-green-800">{{ successMessage }}</div>
-}
-@if (errorMessage) {
-  <div class="rounded-md bg-red-50 px-4 py-3 text-sm text-red-700">{{ errorMessage }}</div>
+      @if (errorMessage()) {
+  <div role="alert" class="rounded-md bg-red-50 px-4 py-3 text-sm text-red-700">{{ errorMessage() }}</div>
 }
 
 <button
   type="submit"
-  [disabled]="isSubmitting"
+  [disabled]="isSubmitting()"
   class="w-full rounded-md bg-[#f2b134] px-4 py-3 font-semibold text-slate-900 transition hover:bg-[#e5a21f] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#27356b] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50">
-  {{ isSubmitting ? 'Signing in...' : 'Log in' }}
+  {{ isSubmitting() ? 'Signing in...' : 'Log in' }}
 </button>
 
       </form>
 
       <p class="mt-8 text-sm text-slate-600">
-        New here?
-        <a routerLink="/signup" class="font-semibold text-[#27356b] underline-offset-4 hover:underline">Create an account</a>
+        New here, or forgot your password? Ask your administrator for a link.
       </p>
     </div>
   </section>

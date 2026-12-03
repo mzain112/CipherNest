@@ -4,7 +4,7 @@ const { Sequelize } = require('sequelize');
 
 
 const sequelize = new Sequelize(
-  'ciphernest',
+  'ciphern',
   'root',
   'ciphernest123!',
   {

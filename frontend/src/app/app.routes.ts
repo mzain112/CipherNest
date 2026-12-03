@@ -1,150 +1,52 @@
 import { Routes } from '@angular/router';
 import { Login } from './components/auth/login/login';
-import { Signup } from './components/auth/signup/signup';
-import { Home } from  './components/home/home'
-import { DashboardLayout } from './layouts/dashboard-layouts/dashboard-layout';
+import { GatewayLayout, NavItem } from './components/gateway-layout/gateway-layout';
+import { authGuard, guestGuard } from './guards/auth-guard';
 
+const SUPER_ADMIN_NAV: NavItem[] = [{ label: 'Organizations', icon: 'users', path: 'organizations' }];
 
-
-
+const CLIENT_ADMIN_NAV: NavItem[] = [
+  { label: 'Overview', icon: 'overview', path: 'overview' },
+  { label: 'Services', icon: 'server', path: 'services' },
+  { label: 'Endpoints', icon: 'route', path: 'endpoints' },
+  { label: 'Security policies', icon: 'shield', path: 'policies' },
+  { label: 'Consumers and keys', icon: 'key', path: 'consumers' },
+  { label: 'Activity', icon: 'inventory', path: 'activity' },
+  { label: 'Team and access', icon: 'users' },
+  { label: 'Settings', icon: 'sliders', path: 'settings' },
+];
 
 export const routes: Routes = [
-
-  { path: 'login', 
-    component: Login },
-
-  { path: 'signup', 
-   component: Signup },
-
-  { path: 'home',
-   component: Home },
-
+  { path: 'login', component: Login, canActivate: [guestGuard] },
+  {
+    path: 'set-password',
+    loadComponent: () => import('./components/auth/set-password/set-password').then((m) => m.SetPassword),
+  },
+  {
+    path: 'superadmin',
+    component: GatewayLayout,
+    canActivate: [authGuard],
+    data: { roles: ['SUPER_ADMIN'], section: 'Super admin', nav: SUPER_ADMIN_NAV },
+    children: [
+      { path: 'organizations', loadComponent: () => import('./components/superadmin/superadmin').then((m) => m.Superadmin) },
+      { path: '**', redirectTo: 'organizations' },
+    ],
+  },
   {
     path: 'clientadmin',
-    component: DashboardLayout,
-
+    component: GatewayLayout,
+    canActivate: [authGuard],
+    data: { roles: ['TENANT_ADMIN', 'TENANT_VIEWER'], nav: CLIENT_ADMIN_NAV },
     children: [
-      {
-        path: '',
-        component: Home
-      },
-    ]
+      { path: 'overview', loadComponent: () => import('./components/overview/overview').then((m) => m.Overview) },
+      { path: 'services', loadComponent: () => import('./components/services/services').then((m) => m.Services) },
+      { path: 'endpoints', loadComponent: () => import('./components/endpoints/endpoints').then((m) => m.Endpoints) },
+      { path: 'policies', loadComponent: () => import('./components/policies/policies').then((m) => m.Policies) },
+      { path: 'consumers', loadComponent: () => import('./components/consumers/consumers').then((m) => m.Consumers) },
+      { path: 'activity', loadComponent: () => import('./components/activity/activity').then((m) => m.Activity) },
+      { path: 'settings', loadComponent: () => import('./components/settings/settings').then((m) => m.Settings) },
+      { path: '**', redirectTo: 'overview' },
+    ],
   },
-
-
-  { path: '', redirectTo: 'login', pathMatch: 'full' },
-  
-  { path: '**', redirectTo: 'login' }, // unknown URLs, keep this LAST
-
-
-    
-
-    ]
-
-
-
-
-
-
-
-  // {
-  //   path: '',
-  //   component: DashboardLayout,
-
-  //   children: [
-
-  //     {
-  //       path: '',
-  //       loadComponent: () =>
-  //         import('./components/dashboard/dashboard')
-  //           .then(m => m.DashboardComponent)
-  //     },
-
-  //     {
-  //       path: 'gateway',
-  //       loadComponent: () =>
-  //         import('./components/gateway/gateway')
-  //           .then(m => m.GatewayComponent)
-  //     },
-
-  //     {
-  //       path: 'findings',
-  //       loadComponent: () =>
-  //         import('./components/findings/findings')
-  //           .then(m => m.FindingsComponent)
-  //     }
-
-  //   ]
-  // }
-
-
-
-
-
-
-
-      // {
-      //   path: 'gateway',
-      //   loadComponent: () =>
-      //     import('./components/gateway/gateway')
-      //       .then(m => m.GatewayComponent)
-      // },
-
-      // {
-      //   path: 'findings',
-      //   loadComponent: () =>
-      //     import('./components/findings/findings')
-      //       .then(m => m.FindingsComponent)
-      // }
-
-
-
-
-
-
-
-
-//   {
-//     path: 'login',
-//     loadComponent: () =>
-//       import('./components/login/login.component')
-//         .then(m => m.LoginComponent)
-//   },
-
-//   {
-//     path: 'superadmin',
-//     canActivate: [authGuard, roleGuard],
-//     data: { roles: [1] },
-//     loadComponent: () =>
-//       import('./components/superadmin-dashboard/superadmin-dashboard.component')
-//         .then(m => m.SuperadminDashboardComponent)
-//   },
-
-//   {
-//     path: 'admin',
-//     canActivate: [authGuard, roleGuard],
-//     data: { roles: [2] },
-//     loadComponent: () =>
-//       import('./components/admin-dashboard/admin-dashboard.component')
-//         .then(m => m.AdminDashboardComponent)
-//   },
-
-//   {
-//     path: 'dashboard',
-//     canActivate: [authGuard, roleGuard],
-//     data: { roles: [3] },
-//     loadComponent: () =>
-//       import('./components/user-dashboard/user-dashboard.component')
-//         .then(m => m.UserDashboardComponent)
-//   }
-
-
-
-
-
-// //   { path: 'forgot-password', component: ForgotPasswordComponent },
-// // { path: 'reset-password', component: ResetPasswordComponent },
-// // { path: 'home', component: HomeComponent, canActivate: [authGuard] },
-
-
-// ];
+  { path: '**', redirectTo: 'login' },
+];

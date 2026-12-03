@@ -1,0 +1,35 @@
+<div class="page">
+  <header>
+    <h1 class="page-title">Settings</h1>
+    <p class="page-sub">Settings that apply to your whole API.</p>
+  </header>
+
+  <form class="card max-w-2xl space-y-4" (submit)="$event.preventDefault(); save()">
+    <div>
+      <h2 class="card-title">Allowed websites (CORS)</h2>
+      <p class="mt-1 text-sm text-muted">
+        Browsers let only these websites read answers from your API. Mobile apps and servers don't need to be listed.
+      </p>
+    </div>
+
+    @if (!loading()) {
+      <div>
+        <label class="label" for="origins">Website addresses</label>
+        <textarea class="input font-mono" id="origins" rows="5" [formControl]="origins" [readonly]="!canEdit()" (input)="saved.set(false)"
+          placeholder="https://app.example.com&#10;http://localhost:3000"></textarea>
+        <p class="hint">One per line, without a path. www.example.com and example.com count as different websites.</p>
+      </div>
+      <p class="alert-warn">This list doesn't replace security policies. Scripts and apps can still call endpoints that have no API key or JWT policy.</p>
+    } @else if (!error()) {
+      <p class="text-sm text-muted">Loading...</p>
+    }
+
+    @if (error()) { <p class="alert-error" role="alert">{{ error() }}</p> }
+    @if (canEdit() && !loading()) {
+      <div class="flex items-center gap-3">
+        <button type="submit" class="btn btn-primary" [disabled]="saving()">{{ saving() ? 'Saving...' : 'Save settings' }}</button>
+        @if (saved()) { <span class="text-sm text-green-800" role="status">Saved. Active now.</span> }
+      </div>
+    }
+  </form>
+</div>

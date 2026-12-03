@@ -1,116 +1,109 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable, computed, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
-import { BehaviorSubject, Observable, of } from 'rxjs';
-import { catchError, finalize, tap } from 'rxjs/operators';
+import { Observable, of } from 'rxjs';
+import { catchError, finalize, map, shareReplay, tap } from 'rxjs/operators';
+import { API_URL } from '../config';
 
+export type Role = 'SUPER_ADMIN' | 'TENANT_ADMIN' | 'TENANT_VIEWER';
 
 export interface User {
-  id: string;
+  id: number;
   name: string;
   email: string;
-  role: string;
+  role: Role | null;
+  organization: { id: number; name: string; slug: string; status: string } | null;
 }
 
-interface LoginResponse {
-  token: string;
+interface SessionResponse {
+  accessToken: string;
   user: User;
 }
 
-
-
 @Injectable({ providedIn: 'root' })
-
 export class AuthService {
-
-
   private http = inject(HttpClient);
- 
-  private baseUrl = 'http://localhost:3000/api/auth';
-
   private router = inject(Router);
+  private baseUrl = `${API_URL}/auth`;
 
+  // The access token stays in memory only. After a page reload the httpOnly refresh cookie restores the session.
+  private token = signal<string | null>(null);
+  private currentUser = signal<User | null>(null);
+  readonly user = this.currentUser.asReadonly();
+  readonly canEdit = computed(() => this.user()?.role === 'TENANT_ADMIN');
 
-
-  // Holds the current user so components can react to login/logout
-  private currentUserSubject = new BehaviorSubject<User | null>(null);
-  currentUser$ = this.currentUserSubject.asObservable();
-
-
-  private TOKEN_KEY = 'auth_token';
-
-
-
-  isAuthenticated(): boolean {
-    return this.currentUserSubject.value !== null;
-  }
-
-
-
-  login(data: { email: string; password: string; remember: boolean }) {
-    return this.http.post(`${this.baseUrl}/login`,data,
- {
-      withCredentials: true
-    },);
-  }
-
-  register(data: { name: string; email: string; password: string }) {
-    return this.http.post(`${this.baseUrl}/register`, data,{
-      withCredentials: true
-    });
-  }
- 
-
-  getUser(): Observable<User> {
-    return this.http.get<User>(`${this.baseUrl}/me`).pipe(
-      tap(user => this.currentUserSubject.next(user))
-    );
-  }
-
-
-  logout(): Observable<unknown> {
-    return this.http.post(`${this.baseUrl}/logout`, {}).pipe(
-      // Even if the server call fails, the user must still be logged out locally
-
-
-
-      catchError(() => of(null)),
-      finalize(() => this.clearSession())
-    );
-  }
-
-
-
-  // ---------- helpers ----------
+  private pendingRefresh: Observable<string | null> | null = null;
 
   getToken(): string | null {
-    return (
-      localStorage.getItem(this.TOKEN_KEY) ??
-      sessionStorage.getItem(this.TOKEN_KEY)
+    return this.token();
+  }
+
+  isAuthenticated(): boolean {
+    return this.user() !== null;
+  }
+
+  /** The start page for the logged-in user's role. */
+  homeUrl(): string {
+    switch (this.user()?.role) {
+      case 'SUPER_ADMIN': return '/superadmin';
+      case 'TENANT_ADMIN':
+      case 'TENANT_VIEWER': return '/clientadmin';
+      default: return '/login';
+    }
+  }
+
+  login(data: { email: string; password: string; remember: boolean }): Observable<User> {
+    return this.http
+      .post<SessionResponse>(`${this.baseUrl}/login`, data, { withCredentials: true })
+      .pipe(tap((s) => this.setSession(s)), map((s) => s.user));
+  }
+
+  /** Only used by the old Signup page, which has no route any more: admins now join through invite links. */
+  register(data: { name: string; email: string; password: string }): Observable<unknown> {
+    return this.http.post(`${this.baseUrl}/register`, data);
+  }
+
+  setPassword(token: string, password: string): Observable<unknown> {
+    return this.http.post(`${this.baseUrl}/set-password`, { token, password });
+  }
+
+  /** Gets a new access token from the refresh cookie. Simultaneous callers share one request. */
+  refresh(): Observable<string | null> {
+    this.pendingRefresh ??= this.http
+      .post<SessionResponse>(`${this.baseUrl}/refresh`, {}, { withCredentials: true })
+      .pipe(
+        tap((s) => this.setSession(s)),
+        map((s) => s.accessToken),
+        catchError(() => {
+          this.setSession(null);
+          return of(null);
+        }),
+        finalize(() => (this.pendingRefresh = null)),
+        shareReplay(1),
+      );
+    return this.pendingRefresh;
+  }
+
+  /** True when logged in, restoring the session after a page reload if possible. */
+  ensureSession(): Observable<boolean> {
+    return this.isAuthenticated() ? of(true) : this.refresh().pipe(map((token) => token !== null));
+  }
+
+  logout(): Observable<unknown> {
+    return this.http.post(`${this.baseUrl}/logout`, {}, { withCredentials: true }).pipe(
+      // Even if the server call fails, the user must still be logged out locally
+      catchError(() => of(null)),
+      finalize(() => this.endSession()),
     );
   }
 
-  isLoggedIn(): boolean {
-    return !!this.getToken();
-  }
- 
-  private saveToken(token: string, remember: boolean): void {
-    const storage = remember ? localStorage : sessionStorage;
-    storage.setItem(this.TOKEN_KEY, token);
-  }
-
-  private clearSession(): void {
-    localStorage.removeItem(this.TOKEN_KEY);
-    sessionStorage.removeItem(this.TOKEN_KEY);
-    this.currentUserSubject.next(null);
+  endSession(): void {
+    this.setSession(null);
     this.router.navigate(['/login']);
   }
 
-
-
-
+  private setSession(session: SessionResponse | null): void {
+    this.token.set(session?.accessToken ?? null);
+    this.currentUser.set(session?.user ?? null);
+  }
 }
-
-
-
-

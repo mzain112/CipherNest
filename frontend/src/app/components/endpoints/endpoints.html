@@ -1,0 +1,110 @@
+<div class="page">
+  <header class="flex flex-wrap items-center justify-between gap-4">
+    <div>
+      <h1 class="page-title">Endpoints</h1>
+      <p class="page-sub">Only endpoints listed here are reachable. Everything else is refused.</p>
+    </div>
+    @if (canEdit() && services().length) { <button type="button" class="btn btn-primary" (click)="open(null)">Add endpoint</button> }
+  </header>
+
+  @if (error()) { <p class="alert-error" role="alert">{{ error() }}</p> }
+
+  @if (editing() !== undefined) {
+    <form class="card space-y-5" [formGroup]="form" (ngSubmit)="save()" novalidate>
+      <h2 class="card-title">{{ editing() ? 'Edit endpoint' : 'New endpoint' }}</h2>
+      <div class="grid gap-4 md:grid-cols-2">
+        <div>
+          <label class="label" for="method">Method</label>
+          <select class="input" id="method" formControlName="method">
+            @for (m of methods; track m) { <option [value]="m">{{ m }}</option> }
+          </select>
+        </div>
+        <div>
+          <label class="label" for="service">Service</label>
+          <select class="input" id="service" formControlName="serviceId">
+            @for (s of services(); track s.id) { <option [ngValue]="s.id">{{ s.name }}</option> }
+          </select>
+        </div>
+        <div>
+          <label class="label" for="gatewayPath">Public path</label>
+          <input class="input font-mono" id="gatewayPath" formControlName="gatewayPath" maxlength="300" (input)="copyPath()" placeholder="/accounts/:id" />
+          <p class="hint break-all">Your app calls {{ publicBase() }}{{ form.controls.gatewayPath.value || '/accounts/:id' }}</p>
+        </div>
+        <div>
+          <label class="label" for="upstreamPath">Backend path</label>
+          <input class="input font-mono" id="upstreamPath" formControlName="upstreamPath" maxlength="300" placeholder="/v1/accounts/:id" />
+          <p class="hint">Where the gateway sends it on your service.</p>
+        </div>
+      </div>
+
+      <fieldset>
+        <legend class="label">Security policies</legend>
+        @if (policies().length) {
+          <div class="grid gap-2 md:grid-cols-2">
+            @for (p of policies(); track p.id) {
+              <label class="flex cursor-pointer items-center gap-3 rounded-lg border border-line px-3 py-2 text-sm text-ink has-checked:border-navy">
+                <input type="checkbox" class="h-4 w-4 accent-navy" [checked]="selected().has(p.id)" (change)="togglePolicy(p.id)" />
+                <span class="min-w-0 flex-1 truncate">{{ p.name }}</span>
+                <span class="pill">{{ p.status === 'active' ? typeLabels[p.policyType] : 'disabled' }}</span>
+              </label>
+            }
+          </div>
+        } @else {
+          <p class="text-sm text-muted">You have no policies yet. <a class="btn-link" routerLink="../policies">Create one</a></p>
+        }
+      </fieldset>
+
+      @if (!selected().size) {
+        <p class="alert-warn">Without a policy, anyone on the internet can call this endpoint.</p>
+      } @else if (rulesWithoutJwt()) {
+        <p class="alert-warn">Role rules need a JWT policy to know the user's role. Without one, every request is blocked.</p>
+      }
+      @if (formError()) { <p class="alert-error" role="alert">{{ formError() }}</p> }
+      <div class="flex gap-2">
+        <button type="submit" class="btn btn-primary" [disabled]="saving()">{{ saving() ? 'Saving...' : 'Save endpoint' }}</button>
+        <button type="button" class="btn" (click)="editing.set(undefined)">Cancel</button>
+      </div>
+    </form>
+  }
+
+  <section class="card overflow-x-auto p-0">
+    @if (loading()) {
+      <p class="empty">Loading...</p>
+    } @else if (!services().length) {
+      <p class="empty">Endpoints need a service to forward to. <a class="btn-link" routerLink="../services">Add a service first</a></p>
+    } @else if (!endpoints().length) {
+      <p class="empty">No endpoints yet. Add one to start sending traffic through the gateway.</p>
+    } @else {
+      <table class="tbl">
+        <thead><tr><th>Endpoint</th><th>Forwards to</th><th>Policies</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+          @for (row of rows(); track row.endpoint.id) {
+            <tr>
+              <td class="font-mono text-xs"><span class="pill mr-2">{{ row.endpoint.method }}</span>{{ row.endpoint.gatewayPath }}</td>
+              <td>
+                <p>{{ row.service?.name }}@if (row.service?.status === 'disabled') { <span class="pill pill-warn ml-1">service disabled</span> }</p>
+                <p class="font-mono text-xs text-muted">{{ row.endpoint.upstreamPath }}</p>
+              </td>
+              <td>
+                <div class="flex flex-wrap gap-1">
+                  @for (p of row.policies; track p.id) { <span class="pill" [class.line-through]="p.status !== 'active'">{{ p.name }}</span> }
+                  @if (row.unprotected) { <span class="pill pill-warn">Unprotected</span> }
+                </div>
+              </td>
+              <td><span class="pill" [class.pill-good]="row.endpoint.status === 'active'">{{ row.endpoint.status }}</span></td>
+              <td>
+                @if (canEdit()) {
+                  <div class="flex justify-end gap-4">
+                    <button type="button" class="btn-link" (click)="open(row.endpoint)">Edit</button>
+                    <button type="button" class="btn-link" (click)="toggle(row.endpoint)">{{ row.endpoint.status === 'active' ? 'Disable' : 'Enable' }}</button>
+                    <button type="button" class="btn-link-danger" (click)="remove(row.endpoint)">Delete</button>
+                  </div>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </section>
+</div>
