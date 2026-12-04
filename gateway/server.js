@@ -24,8 +24,12 @@ app.get('/__health', (req, res) => res.json({ status: 'ok' }));
 // Only our own dashboard may call it from a browser; customer traffic uses each company's own list (corsPolicy.js).
 app.use('/api', cors({ origin: process.env.CLIENT_URL || 'http://localhost:4200', credentials: true }), apiRouter);
 
+
 // IMPORTANT: no express.json()/bodyParser on this path. The proxy must stream the raw body.
 app.use(gatewayHandler);
+
+
+
 
 const PORT = process.env.GATEWAY_PORT || 8080;
 
@@ -39,3 +43,7 @@ const PORT = process.env.GATEWAY_PORT || 8080;
   server.headersTimeout = 20_000;
   server.requestTimeout = 60_000;
 })().catch((e) => { console.error('Gateway failed to start:', e); process.exit(1); });
+
+
+
+

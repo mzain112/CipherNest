@@ -24,6 +24,7 @@ function handleCors(req, res, org) {
   if (req.method !== 'OPTIONS' || !req.headers['access-control-request-method']) return false;
   if (!allowed) throw new GatewayError(403, 'cors_origin', 'Origin not allowed.');
 
+  
   res.vary('Access-Control-Request-Headers');
   res.set('Access-Control-Allow-Methods', METHODS);
   const headers = req.headers['access-control-request-headers'];
