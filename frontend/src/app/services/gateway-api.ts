@@ -58,11 +58,17 @@ export interface OverviewData {
 export interface RequestLog {
   id: number; requestId: string; createdAt: string; method: string; path: string; statusCode: number;
   decision: Decision; denyReason: string | null; latencyMs: number | null; clientIp: string | null;
+  organizationId: number | null; consumerId: number | null;
+  /** The real error message. Only sent to the super admin. */
+  errorDetail?: string | null;
+  /** Null when there was none, or when it has been deleted since */
+  organization: { name: string; slug: string } | null; route: { gatewayPath: string } | null; consumer: { name: string } | null;
 }
 
 export interface SecurityEvent {
   id: number; createdAt: string; eventType: string; severity: 'low' | 'medium' | 'high' | 'critical';
   ip: string | null; details: { path?: string } | null;
+  organizationId: number | null; organization: { name: string; slug: string } | null;
 }
 
 /** Turns an API error into a sentence for the user. */
@@ -105,8 +111,9 @@ export class GatewayApi {
   overview() {
     return this.http.get<OverviewData>(`${this.ca}/overview`);
   }
-  activity(decision: Decision | '') {
-    return this.http.get<{ events: SecurityEvent[]; requests: RequestLog[] }>(`${this.ca}/activity`, {
+  /** Latest traffic of the user's own company, or of every company for the super admin. */
+  activity(decision: Decision | '', allCompanies = false) {
+    return this.http.get<{ events: SecurityEvent[]; requests: RequestLog[] }>(`${allCompanies ? this.sa : this.ca}/activity`, {
       params: decision ? { decision } : {},
     });
   }

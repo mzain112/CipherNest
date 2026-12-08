@@ -27,6 +27,12 @@ const { createInviteLink } = require('../src/utils/invite');
     console.log('Added organizations.allowedOrigins.');
   }
 
+  const requestLogs = await qi.describeTable('request_logs');
+  if (!requestLogs.errorDetail) {
+    await qi.addColumn('request_logs', 'errorDetail', { type: DataTypes.STRING(500), allowNull: true });
+    console.log('Added request_logs.errorDetail.');
+  }
+
   console.log('Database is up to date.');
   if (!email) return console.log('To create a super admin: npm run setup -- you@example.com "Your Name"');
 

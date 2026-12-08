@@ -7,12 +7,13 @@ const AppError = require('../utils/AppError');
 const { parseId, pick } = require('../utils/params');
 const { audit } = require('../utils/audit');
 const { checkRoute } = require('../services/apiSetup');
+const { latestActivity } = require('../services/activity');
 const { cleanOrigins } = require('../validators/origins');
 const { cleanConfig, cleanRules } = require('../validators/policy.config');
 
 const {
   sequelize, Service, ApiRoute, Policy, RoutePolicy, PolicyAccessRule, ConsumerRole,
-  ApiConsumer, ApiKey, RequestLog, SecurityEvent, ConfigVersion,
+  ApiConsumer, ApiKey, RequestLog, ConfigVersion,
 } = db;
 
 const findOwned = async (Model, req, label, options = {}) => {
@@ -101,17 +102,7 @@ exports.overview = asyncHandler(async (req, res) => {
 
 // GET /api/clientadmin/activity
 exports.activity = asyncHandler(async (req, res) => {
-  const where = { organizationId: req.organization.id };
-  const decision = req.query.decision;
-  const [events, requests] = await Promise.all([
-    SecurityEvent.findAll({ where, order: [['id', 'DESC']], limit: 50 }),
-    RequestLog.findAll({
-      where: ['allowed', 'denied', 'rate_limited', 'error'].includes(decision) ? { ...where, decision } : where,
-      attributes: ['id', 'requestId', 'createdAt', 'method', 'path', 'statusCode', 'decision', 'denyReason', 'latencyMs', 'clientIp'],
-      order: [['createdAt', 'DESC'], ['id', 'DESC']], limit: 100,
-    }),
-  ]);
-  res.json({ events, requests });
+  res.json(await latestActivity({ organizationId: req.organization.id }, req.query.decision));
 });
 
 // ---- Settings -----------------------------------------------------------------

@@ -14,6 +14,7 @@ module.exports = (sequelize, DataTypes) => {
     statusCode: { type: DataTypes.SMALLINT, allowNull: false },
     decision: { type: DataTypes.ENUM('allowed', 'denied', 'rate_limited', 'error'), allowNull: false },
     denyReason: { type: DataTypes.STRING(60), allowNull: true },
+    errorDetail: { type: DataTypes.STRING(500), allowNull: true },   // the real error; super admin only
     latencyMs: { type: DataTypes.INTEGER, allowNull: true },
     upstreamStatus: { type: DataTypes.SMALLINT, allowNull: true },
     clientIp: { type: DataTypes.STRING(45), allowNull: true },

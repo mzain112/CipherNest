@@ -3,7 +3,10 @@ import { Login } from './components/auth/login/login';
 import { GatewayLayout, NavItem } from './components/gateway-layout/gateway-layout';
 import { authGuard, guestGuard } from './guards/auth-guard';
 
-const SUPER_ADMIN_NAV: NavItem[] = [{ label: 'Organizations', icon: 'users', path: 'organizations' }];
+const SUPER_ADMIN_NAV: NavItem[] = [
+  { label: 'Organizations', icon: 'users', path: 'organizations' },
+  { label: 'Activity', icon: 'inventory', path: 'activity' },
+];
 
 const CLIENT_ADMIN_NAV: NavItem[] = [
   { label: 'Overview', icon: 'overview', path: 'overview' },
@@ -29,6 +32,11 @@ export const routes: Routes = [
     data: { roles: ['SUPER_ADMIN'], section: 'Super admin', nav: SUPER_ADMIN_NAV },
     children: [
       { path: 'organizations', loadComponent: () => import('./components/superadmin/superadmin').then((m) => m.Superadmin) },
+      {
+        path: 'activity',
+        data: { allCompanies: true },
+        loadComponent: () => import('./components/activity/activity').then((m) => m.Activity),
+      },
       { path: '**', redirectTo: 'organizations' },
     ],
   },

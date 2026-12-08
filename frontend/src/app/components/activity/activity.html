@@ -2,7 +2,7 @@
   <header class="flex flex-wrap items-center justify-between gap-4">
     <div>
       <h1 class="page-title">Activity</h1>
-      <p class="page-sub">The latest requests to your API and the security events they caused.</p>
+      <p class="page-sub">The latest requests to {{ allCompanies ? 'every company\'s' : 'your' }} API and the security events they caused. Updates every few seconds.</p>
     </div>
     <button type="button" class="btn" (click)="load()">Refresh</button>
   </header>
@@ -16,11 +16,12 @@
     } @else {
       <div class="max-h-72 overflow-y-auto">
         <table class="tbl">
-          <thead><tr><th>Time</th><th>Event</th><th>Path</th><th>IP address</th><th>Severity</th></tr></thead>
+          <thead><tr><th>Time</th>@if (allCompanies) { <th>Company</th> }<th>Event</th><th>Path</th><th>IP address</th><th>Severity</th></tr></thead>
           <tbody>
             @for (e of events(); track e.id) {
               <tr>
                 <td class="whitespace-nowrap">{{ e.createdAt | date: 'MMM d, HH:mm:ss' }}</td>
+                @if (allCompanies) { <td>{{ company(e) }}</td> }
                 <td>{{ reason(e.eventType) }}</td>
                 <td class="font-mono text-xs break-all">{{ e.details?.path }}</td>
                 <td class="font-mono text-xs">{{ e.ip }}</td>
@@ -46,17 +47,25 @@
       <p class="empty">{{ loading() ? 'Loading...' : 'No requests to show.' }}</p>
     } @else {
       <table class="tbl">
-        <thead><tr><th>Time</th><th>Request</th><th>Result</th><th>Reason</th><th>Time taken</th><th>IP address</th></tr></thead>
+        <thead><tr><th>Time</th>@if (allCompanies) { <th>Company</th> }<th>Consumer</th><th>Endpoint</th><th>Result</th><th>Reason</th><th>Time taken</th><th>IP address</th></tr></thead>
         <tbody>
           @for (r of requests(); track r.id) {
             <tr>
               <td class="whitespace-nowrap">{{ r.createdAt | date: 'MMM d, HH:mm:ss' }}</td>
-              <td class="font-mono text-xs break-all" [title]="'Request ID ' + r.requestId"><span class="pill mr-2">{{ r.method }}</span>{{ r.path }}</td>
+              @if (allCompanies) { <td>{{ company(r) }}</td> }
+              <td [class.text-muted]="!r.consumer">{{ consumer(r) }}</td>
+              <td class="font-mono text-xs break-all" [title]="'Request ID ' + r.requestId">
+                <span class="pill mr-2">{{ r.method }}</span>{{ r.route?.gatewayPath ?? r.path }}
+                @if (r.route) { <p class="mt-1 text-muted">{{ r.path }}</p> }
+              </td>
               <td class="whitespace-nowrap">
                 <span class="pill" [class.pill-good]="r.decision === 'allowed'" [class.pill-warn]="r.decision === 'rate_limited'" [class.pill-bad]="r.decision === 'denied' || r.decision === 'error'">{{ labels[r.decision] }}</span>
                 <span class="ml-1 text-xs text-muted">{{ r.statusCode }}</span>
               </td>
-              <td>{{ reason(r.denyReason) }}</td>
+              <td>
+                {{ reason(r.denyReason) }}
+                @if (r.errorDetail) { <p class="max-w-sm font-mono text-xs break-words text-red-700">{{ r.errorDetail }}</p> }
+              </td>
               <td class="whitespace-nowrap">{{ r.latencyMs }} ms</td>
               <td class="font-mono text-xs">{{ r.clientIp }}</td>
             </tr>

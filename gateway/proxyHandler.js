@@ -8,7 +8,7 @@ const store = require('./configStore');
 const { matchRoute, buildUpstreamPath } = require('./routeMatcher');
 const { runPolicies } = require('./src/policies/policies');
 const { upstreamAgent } = require('./safeAgent');
-const { logRequest } = require('./requestLogger');
+const { logReceived, logRequest } = require('./requestLogger');
 const { handleCors, cleanUpstreamCors } = require('./corsPolicy');
 const GatewayError = require('./GatewayError');
 
@@ -29,12 +29,16 @@ proxy.on('proxyReq', (proxyReq, req) => {
 
 proxy.on('proxyRes', (proxyRes, req, res) => {
   req.ctx.upstreamStatus = proxyRes.statusCode;
+  if (proxyRes.statusCode >= 500) {
+    req.ctx.errorDetail = `Backend answered ${proxyRes.statusCode} ${proxyRes.statusMessage || ''}`.trim();
+  }
   delete proxyRes.headers['x-powered-by'];
   delete proxyRes.headers.server;
   cleanUpstreamCors(proxyRes, res);
 });
 
 proxy.on('error', (err, req, res) => {
+  req.ctx.errorDetail = describeError(err);
   if (!res || res.headersSent || !res.writeHead) { try { res.destroy(); } catch {} return; }
   const timeout = /timeout|ETIMEDOUT|ESOCKETTIMEDOUT/i.test(err.message) || err.code === 'ECONNRESET';
   const status = timeout ? 504 : 502;
@@ -42,6 +46,12 @@ proxy.on('error', (err, req, res) => {
   res.writeHead(status, { 'Content-Type': 'application/json' });
   res.end(JSON.stringify({ error: timeout ? 'Upstream timed out.' : 'Bad gateway.', requestId: req.ctx.requestId }));
 });
+
+// For our own logs only, never sent to the caller. Some network errors have a code but no message.
+function describeError(err) {
+  const text = [err?.name !== 'Error' && err?.name, err?.code, err?.message].filter(Boolean).join(': ');
+  return text || String(err);
+}
 
 function sendError(res, ctx, status, message, headers = {}) {
   if (res.headersSent) return;
@@ -60,7 +70,9 @@ module.exports = async function gatewayHandler(req, res) {
   };
   req.ctx = ctx;
   res.setHeader('X-Request-Id', ctx.requestId);
-  res.on('finish', () => { if (!ctx.skipLog) logRequest(req, res, ctx); });
+  logReceived(req, ctx);
+  // 'close' rather than 'finish': it also fires when the caller or the backend drops the connection
+  res.on('close', () => { if (!ctx.skipLog) logRequest(req, res, ctx); });
 
   try {
     const [pathname, query] = req.url.split('?');
@@ -120,6 +132,7 @@ module.exports = async function gatewayHandler(req, res) {
     }
     console.error('[gateway]', ctx.requestId, err);
     ctx.deny = { reason: 'internal_error' };
+    ctx.errorDetail = describeError(err);
     return sendError(res, ctx, 500, 'Internal gateway error.');
   }
 };

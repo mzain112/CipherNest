@@ -2,6 +2,7 @@
 const router = require('express').Router();
 const ctrl = require('../controllers/superadmin.controller');
 
+router.get('/activity', ctrl.activity);
 router.get('/organizations', ctrl.listOrganizations);
 router.post('/organizations', ctrl.createOrganization);
 router.patch('/organizations/:id', ctrl.updateOrganization);

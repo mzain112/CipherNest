@@ -8,6 +8,7 @@ const { randomToken } = require('../utils/tokens');
 const { createInviteLink } = require('../utils/invite');
 const { audit } = require('../utils/audit');
 const { addApi } = require('../services/apiSetup');
+const { latestActivity } = require('../services/activity');
 
 const { sequelize, Organization, OrganizationMember, User, Service, ApiRoute, Policy, ApiConsumer, ApiKey, ConsumerRole, RequestLog, ConfigVersion } = db;
 
@@ -34,6 +35,11 @@ const createAdmin = async (organizationId, { name, email }, transaction) => {
   await OrganizationMember.create({ organizationId, userId: user.id, role: 'TENANT_ADMIN' }, { transaction });
   return user;
 };
+
+// GET /api/superadmin/activity   (traffic of every company)
+exports.activity = asyncHandler(async (req, res) => {
+  res.json(await latestActivity({}, req.query.decision));
+});
 
 // GET /api/superadmin/organizations
 exports.listOrganizations = asyncHandler(async (req, res) => {
